@@ -215,14 +215,14 @@ class MainActivity : Activity() {
             flag.text = "⚡"
             countryName.setText(R.string.fastest_server)
             countryInfo.text = if (total == 0) getString(R.string.loading_servers)
-                else getString(R.string.auto_info, ServerRepository.countries().size, total)
+                else getString(R.string.auto_info, ServerRepository.availableCountryCount(), total)
         } else {
             val c = ServerRepository.country(code)
             flag.text = flagEmoji(code)
             countryName.text = c?.name ?: code
             countryInfo.text = when {
                 total == 0 -> getString(R.string.loading_servers)
-                c == null -> getString(R.string.no_servers_now)
+                c == null || c.servers.isEmpty() -> getString(R.string.no_servers_now)
                 else -> resources.getQuantityString(R.plurals.server_count, c.servers.size, c.servers.size)
             }
         }
@@ -230,7 +230,7 @@ class MainActivity : Activity() {
 
     private fun showCountryPicker() {
         val countries = ServerRepository.countries()
-        if (countries.isEmpty()) { loadServers(force = true); return }
+        if (ServerRepository.servers.isEmpty()) { loadServers(force = true); return }
         val items: List<Country?> = listOf<Country?>(null) + countries // null = automatic
         val adapter = object : BaseAdapter() {
             override fun getCount() = items.size
@@ -241,9 +241,12 @@ class MainActivity : Activity() {
                 val c = items[i]
                 v.findViewById<TextView>(R.id.itemFlag).text = c?.flag ?: "⚡"
                 v.findViewById<TextView>(R.id.itemName).text = c?.name ?: getString(R.string.fastest_server)
-                v.findViewById<TextView>(R.id.itemInfo).text =
-                    if (c == null) getString(R.string.auto_info, countries.size, ServerRepository.servers.size)
-                    else resources.getQuantityString(R.plurals.server_count, c.servers.size, c.servers.size)
+                v.findViewById<TextView>(R.id.itemInfo).text = when {
+                    c == null -> getString(R.string.auto_info,
+                        ServerRepository.availableCountryCount(), ServerRepository.servers.size)
+                    c.servers.isEmpty() -> getString(R.string.no_servers_short)
+                    else -> resources.getQuantityString(R.plurals.server_count, c.servers.size, c.servers.size)
+                }
                 val selected = (c?.code ?: ServerRepository.AUTO) == Prefs.country(this@MainActivity)
                 v.findViewById<View>(R.id.itemCheck).visibility = if (selected) View.VISIBLE else View.INVISIBLE
                 return v

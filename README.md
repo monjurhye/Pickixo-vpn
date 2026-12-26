@@ -26,7 +26,7 @@ Pickixo's own traffic (ads, server list) ─► normal network (addDisallowedApp
 | `sstp/SstpClient.java` | SSTP client: TLS, HTTP `SSTP_DUPLEX_POST`, Call Connect/Connected with SHA-256 crypto binding, PPP LCP, PAP / CHAP-MD5 / MS-CHAPv2, IPCP (IP + DNS), echo keepalives |
 | `sstp/MsChapV2.java`, `sstp/Md4.java` | MS-CHAPv2 (RFC 2759) and MPPE keys (RFC 3079); MD4 because Android has none |
 | `sstp/VpnGateParser.java` | Parses `http://www.vpngate.net/api/iphone/`, rejects private/invalid IPs, derives SSTP ports |
-| `ServerRepository.kt` | Downloads, caches (30 min) and groups servers by country |
+| `ServerRepository.kt` | Downloads, caches (30 min) and groups servers by country; pins the USA at the top of the picker and keeps unconfirmed US servers as an SSTP fallback so it does not vanish when no US volunteer advertises SSTP |
 | `PickixoVpnService.kt` | Tries the best servers for a country, builds the TUN interface, pumps packets, reconnects without leaking, switches countries |
 | `MainActivity.kt` | Connect button, location picker, timer, menu |
 | `ConsentActivity.kt` | Prominent disclosure required by Play's VpnService policy |

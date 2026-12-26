@@ -27,11 +27,14 @@ public final class VpnGateParser {
         public final String countryCode;
         public final int sessions;
         public final List<Integer> ports;
+        /** True when VPN Gate's HTML list confirms this server accepts MS-SSTP. */
+        public final boolean sstpConfirmed;
 
         Server(String hostName, String ip, long score, int ping, long speed, String countryName,
-               String countryCode, int sessions, List<Integer> ports) {
+               String countryCode, int sessions, List<Integer> ports, boolean sstpConfirmed) {
             this.hostName = hostName; this.ip = ip; this.score = score; this.ping = ping; this.speed = speed;
             this.countryName = countryName; this.countryCode = countryCode; this.sessions = sessions; this.ports = ports;
+            this.sstpConfirmed = sstpConfirmed;
         }
     }
 
@@ -57,7 +60,7 @@ public final class VpnGateParser {
                 long speed = Math.max(0, parseLong(f[4]));
                 int sessions = (int) Math.max(0, parseLong(f[7]));
                 List<Integer> ports = sstpPorts(f[f.length - 1].trim());
-                out.add(new Server(f[0].trim(), ip, score, ping, speed, name, code, sessions, ports));
+                out.add(new Server(f[0].trim(), ip, score, ping, speed, name, code, sessions, ports, false));
             } catch (RuntimeException ignored) {
                 // skip malformed line
             }
@@ -96,15 +99,22 @@ public final class VpnGateParser {
     /**
      * Uses the SSTP ports from the HTML list: servers listed without SSTP are dropped, servers with a
      * known SSTP port try only that port, and servers missing from the HTML keep their guessed ports.
+     *
+     * Servers in {@code keepUnconfirmedCodes} are kept even when the HTML list shows no SSTP for them:
+     * SoftEther often still answers SSTP on a listener port, so they are worth trying as a fallback
+     * for a country users ask for (the USA) that would otherwise vanish from the list entirely.
+     * They stay marked unconfirmed so confirmed servers are always tried first.
      */
-    public static List<Server> applySstpPorts(List<Server> servers, java.util.Map<String, Integer> sstp) {
+    public static List<Server> applySstpPorts(List<Server> servers, java.util.Map<String, Integer> sstp,
+                                              java.util.Set<String> keepUnconfirmedCodes) {
         if (sstp == null || sstp.isEmpty()) return servers;
         List<Server> out = new ArrayList<>();
         for (Server s : servers) {
             Integer port = sstp.get(s.ip);
             if (port == null) out.add(s);
             else if (port > 0) out.add(new Server(s.hostName, s.ip, s.score, s.ping, s.speed, s.countryName,
-                    s.countryCode, s.sessions, java.util.Collections.singletonList(port)));
+                    s.countryCode, s.sessions, java.util.Collections.singletonList(port), true));
+            else if (keepUnconfirmedCodes != null && keepUnconfirmedCodes.contains(s.countryCode)) out.add(s);
         }
         return out;
     }

@@ -23,11 +23,25 @@ public class ParserTest {
       + "<tr><td>US</td><td>vpn3.opengw.net<br>8.8.4.4</td><td>SSTP Hostname : vpn3.opengw.net</td></tr></table>";
     java.util.Map<String,Integer> m = VpnGateParser.sstpPortsFromHtml(html);
     System.out.println("html map: " + m);
-    List<VpnGateParser.Server> merged = VpnGateParser.applySstpPorts(l, m);
+    List<VpnGateParser.Server> merged = VpnGateParser.applySstpPorts(l, m, Set.of("US"));
     for (VpnGateParser.Server s : merged) System.out.println("merged " + s.ip + " ports=" + s.ports);
     ok = ok && Integer.valueOf(1443).equals(m.get("219.100.37.1")) && Integer.valueOf(-1).equals(m.get("1.2.3.4"))
        && Integer.valueOf(443).equals(m.get("8.8.4.4")) && merged.size() == 2
-       && merged.get(0).ports.equals(List.of(1443)) && merged.get(1).ports.equals(List.of(443));
+       && merged.get(0).ports.equals(List.of(1443)) && merged.get(1).ports.equals(List.of(443))
+       && merged.get(0).sstpConfirmed && merged.get(1).sstpConfirmed;
+    // A US server listed without SSTP is kept as an unconfirmed fallback; other countries are dropped.
+    String htmlNoSstp = "<table><tr><td>Japan</td><td>vpn1.opengw.net<br>219.100.37.1</td>"
+      + "<td>SSTP Hostname : vpn1.opengw.net:1443</td></tr>"
+      + "<tr><td>Korea</td><td>vpn2.opengw.net<br>1.2.3.4</td><td>OpenVPN Config file UDP: 1194</td></tr>"
+      + "<tr><td>US</td><td>vpn3.opengw.net<br>8.8.4.4</td><td>OpenVPN Config file UDP: 1194</td></tr></table>";
+    List<VpnGateParser.Server> fallback = VpnGateParser.applySstpPorts(
+        l, VpnGateParser.sstpPortsFromHtml(htmlNoSstp), Set.of("US"));
+    for (VpnGateParser.Server sv : fallback)
+      System.out.println("fallback " + sv.ip + " " + sv.countryCode + " confirmed=" + sv.sstpConfirmed + " ports=" + sv.ports);
+    ok = ok && fallback.size() == 2
+       && fallback.get(0).countryCode.equals("JP") && fallback.get(0).sstpConfirmed
+       && fallback.get(1).countryCode.equals("US") && !fallback.get(1).sstpConfirmed
+       && fallback.get(1).ports.equals(List.of(443));
     System.out.println(ok ? "PARSER PASS" : "PARSER FAIL");
   }
 }

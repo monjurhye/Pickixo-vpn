@@ -19,6 +19,7 @@
     <string name="fastest_server">Fastest server</string>
     <string name="auto_info">Best of %2$d servers in %1$d countries</string>
     <string name="no_servers_now">No servers right now. Pick another location.</string>
+    <string name="no_servers_short">Not available right now</string>
     <string name="loading_servers">Loading servers…</string>
     <string name="choose_location">Choose location</string>
     <string name="refresh">Refresh</string>
